@@ -15,8 +15,9 @@ synth?.getVoices();
 const speak = text => new Promise(ok => {
   if (!synth) return ok(false);
   const v = voice(), u = utter = new SpeechSynthesisUtterance(text), stop = setTimeout(() => { synth.cancel(); end(false); }, 12000);
+  let t = Date.now(); // 소리 없이 바로 끝내 버리는 브라우저가 있어서 걸린 시간을 봄
   const end = r => { clearTimeout(stop); if (!r && v) bad.add(v.voiceURI); ok(r); };
-  u.lang = 'ko-KR'; if (v) u.voice = v; u.rate = .95; u.onend = () => end(true); u.onerror = () => end(false);
+  u.lang = 'ko-KR'; if (v) u.voice = v; u.rate = .95; u.onstart = () => { t = 0; }; u.onend = () => end(Date.now() - t > 400); u.onerror = () => end(false);
   synth.resume(); synth.speak(u);
 });
 // 인터넷 목소리가 안 되면 기기에 든 목소리로 한 번 더
@@ -65,7 +66,8 @@ document.addEventListener('click', e => {
   document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
   busy = true; say('호출을 시작합니다.').then(ok => {
     busy = false; run();
-    if (!ok || (synth.getVoices().length && !korean().length)) toast('이 기기에 한국어 목소리가 없어요. 벨소리와 번호로만 알려 드려요.', 9000);
+    if (!ok) toast('이 브라우저는 읽어 주기가 안 돼요. 크롬에서 열어 주세요. 지금은 벨소리와 번호로만 알려 드려요.', 12000);
+    else if (synth.getVoices().length && !korean().length) toast('이 기기에 한국어 목소리가 없어요. 벨소리와 번호로만 알려 드려요.', 9000);
   });
 });
 draw();
