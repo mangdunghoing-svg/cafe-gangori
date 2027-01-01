@@ -1,0 +1,1 @@
+{"name":"카페 강오리 키오스크","short_name":"강오리 키오스크","lang":"ko","start_url":"/cafe-gangori-kiosk/","scope":"/cafe-gangori-kiosk/","display":"fullscreen","background_color":"#ffffff","theme_color":"#ffffff","icons":[{"src":"assets/icon192.png","sizes":"192x192","type":"image/png"},{"src":"assets/icon512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
