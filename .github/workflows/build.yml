@@ -1,0 +1,34 @@
+name: 그림과 라이브러리 만들기
+on:
+  push:
+    branches: [main]
+    paths: ['art/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: 그림
+        run: |
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q spandrel 'pillow>=11.3' opencv-python-headless scipy numpy
+          curl -sLo /tmp/x4.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+          echo "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1  /tmp/x4.pth" | sha256sum -c
+          python art/build.py /tmp/x4.pth
+      - name: Firebase
+        run: |
+          mkdir -p /tmp/f lib && cp art/firebase.js /tmp/f/entry.js && cd /tmp/f
+          npm init -y >/dev/null && npm i --silent firebase@13.5.1 qrcode-generator@2.0.4 esbuild@0.28.2
+          npx esbuild entry.js --bundle --minify --format=esm --outfile="$GITHUB_WORKSPACE/lib/firebase.js"
+      - name: 저장
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets lib && (git diff --cached --quiet || git commit -qm '그림과 라이브러리 만들기')
+          git pull -q --rebase && git push -q
