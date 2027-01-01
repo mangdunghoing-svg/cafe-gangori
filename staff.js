@@ -35,11 +35,13 @@ function listen() {
 const ring = () => { if (!soundOn) return; ding([988, 784, 988, 784]); navigator.vibrate?.([200, 100, 200]); };
 const waiting = () => orders.filter(o => o.status === 'new').length;
 setInterval(() => { if (!user || denied) return; if (day() !== today) listen(); if (waiting()) ring(); if (page === 'orders') draw(); }, 20000);
-// 키오스크 첫 화면에 보이는 번호
+// 키오스크 첫 화면과 호출 화면에 보이는 번호
 function post() {
   const n = s => orders.filter(o => o.status === s).map(o => o.no), b = { day: today, making: n('making').slice(0, 20), ready: n('ready').slice(-20) }, j = JSON.stringify(b);
-  if (j !== board) { board = j; F.setDoc(F.doc(db, 'config/board'), b).catch(e => console.warn(e.code)); }
+  if (j !== board) { board = j; F.setDoc(F.doc(db, 'config/board'), b, { merge: true }).catch(e => console.warn(e.code)); }
 }
+// 호출 화면에서 한 번 더 읽기
+const again = no => F.setDoc(F.doc(db, 'config/board'), { call: { no, t: Date.now() } }, { merge: true }).then(() => toast(`${no}번을 다시 불렀어요.`), () => toast('부르지 못했어요. 인터넷 연결을 확인해 주세요.'));
 const change = (id, v) => F.updateDoc(F.doc(db, 'orders', id), v).catch(() => toast('바꾸지 못했어요. 인터넷 연결을 확인해 주세요.'));
 
 /* ---------- 화면 ---------- */
@@ -57,7 +59,7 @@ function card(o) {
     <ul>${o.items.map(l => `<li>${item(l.id) ? icon(l.id) : '<i></i>'}<span>${esc(item(l.id)?.name || l.n)}<small>${esc(describe(l))}</small></span><b>${+l.q}</b></li>`).join('')}</ul>
     ${o.note ? `<p class="memo">“${esc(o.note)}”</p>` : ''}
     <div class="money"><span>${won(o.total)}${real !== o.total ? ` <span class="bad">지금 가격은 ${won(real)}</span>` : ''}</span>${o.pay === 'demo' ? '<span>연습 결제</span>' : `<button data-id="${o.id}" data-paid="${!o.paid}">${o.paid ? '돈 받음' : '<span class="bad">돈 받음 표시하기</span>'}</button>`}</div>
-    <div class="go"><button class="cr" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>${o.status === 'ready' ? '' : `<button class="text" data-id="${o.id}" data-to="cancel">취소</button>`}</div></article>`;
+    <div class="go"><button class="cr" data-id="${o.id}" data-to="${next[0]}">${next[1]}</button>${o.status === 'ready' ? `<button class="text" data-again="${+o.no}">다시 부르기</button>` : `<button class="text" data-id="${o.id}" data-to="cancel">취소</button>`}</div></article>`;
 }
 function pOrders() {
   const c = [['new', '새 주문', 'var(--red)'], ['making', '만드는 중', 'var(--orange)'], ['ready', '나왔어요', 'var(--green)']], of = s => orders.filter(o => o.status === s);
@@ -78,7 +80,7 @@ function pLog() {
 }
 const pSet = () => `<div class="page"><h1>설정</h1><div class="row"><span>연습 결제 보이기</span><button class="sw" role="switch" aria-checked="${store.demo}" data-a="demo"><i></i>${store.demo ? '켜짐' : '꺼짐'}</button></div><p>연습 결제는 결제하는 척만 해요. 진짜 가게로 쓸 때는 꺼 주세요.</p>
   ${owner ? `<h2>직원</h2><p>추가한 사람은 자기 Google 계정으로 로그인해서 주문을 볼 수 있어요.</p>${staff.map(s => `<div class="row"><span>${esc(s)}</span><button class="text" data-del="${esc(s)}">빼기</button></div>`).join('')}<form class="row" id="sf"><input class="in2 l" name="e" type="email" required placeholder="직원 Gmail 주소" aria-label="직원 Gmail 주소"><button class="cr">추가하기</button></form>` : ''}
-  <h2>사이트</h2><div class="row"><span>손님 주문</span><a href="${SITES.order}" target="_blank">열기</a></div><div class="row"><span>키오스크</span><a href="${SITES.kiosk}" target="_blank">열기</a></div>
+  <h2>사이트</h2><div class="row"><span>손님 주문</span><a href="${SITES.order}" target="_blank">열기</a></div><div class="row"><span>키오스크</span><a href="${SITES.kiosk}" target="_blank">열기</a></div><div class="row"><span>호출</span><a href="${SITES.call}" target="_blank">열기</a></div>
   <h2>계정</h2><div class="row"><span>${esc(user.email)}</span><button class="text" data-a="logout">로그아웃</button></div></div>`;
 
 /* ---------- 누르기 ---------- */
@@ -100,6 +102,7 @@ document.addEventListener('click', async e => {
   if (d.p) { page = d.p; back = 0; draw(); scrollTo(0, 0); }
   else if (d.seg) { seg = d.seg; draw(); }
   else if (d.to) { if (d.to === 'cancel' && !confirm('이 주문을 취소할까요?')) return; b.disabled = true; change(d.id, { status: d.to, statusAt: F.serverTimestamp() }); }
+  else if (d.again) again(+d.again);
   else if (d.paid) change(d.id, { paid: d.paid === 'true' });
   else if (d.so) one(d.so, { so: !item(d.so).so });
   else if (d.n) shop({ tables: Math.min(60, Math.max(1, store.tables + +d.n)) });
