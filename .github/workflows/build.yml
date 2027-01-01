@@ -2,21 +2,21 @@ name: 그림과 라이브러리 만들기
 on:
   push:
     branches: [main]
-    paths: ['art/**']
+    paths: ['art/**', '.github/workflows/**']
 permissions:
   contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with: { python-version: '3.12' }
       - name: 그림
         run: |
-          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install -q spandrel 'pillow>=11.3' opencv-python-headless scipy numpy
           curl -sLo /tmp/x4.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
           echo "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1  /tmp/x4.pth" | sha256sum -c
