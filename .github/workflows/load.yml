@@ -1,0 +1,26 @@
+name: 인쇄 기능 가져오기
+on:
+  push:
+    paths: ['.github/workflows/load.yml']
+permissions:
+  contents: write
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git clone -q --depth 1 -b gangori-pc-files https://github.com/joowonkang1407/daebuk-loudspeaker /tmp/f
+          test "$(git -C /tmp/f rev-parse HEAD)" = 168ed27917413b6f6059466c66747b5432f0600e
+          cat /tmp/f/exe.part* > /tmp/GangoriPrint-Setup.exe
+          echo "$(cat /tmp/f/exe.sha256)  /tmp/GangoriPrint-Setup.exe" | sha256sum -c
+          gh release create print-1.0.0 /tmp/GangoriPrint-Setup.exe --target main --title "강오리 인쇄 1.0.0" --notes "프린터가 연결된 윈도우 컴퓨터에 설치하세요."
+          cp -r /tmp/f/site/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "재고와 인쇄 화면 넣기"
+          git push
