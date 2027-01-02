@@ -1,10 +1,11 @@
 // 카페 강오리 주문확인 (직원용)
 import { $, esc, won, icon, day, SIGN, SITES, CATS, MENU, STATUS, store, describe, toast, wakeSound, ding, keepAwake, connect, watchShop, auth, db, F, item, unit } from './common.js';
+import { watchPrint, pPrint, printClick, pair, used, soldOut, lacking } from './print.js';
 
 connect('staff');
 const app = $('#app'), box = $('#box');
 let user = null, page = 'orders', seg = 'new', today = day(), orders = [], loaded = false, off = null, board = '', owner = false, staff = [], past = null, back = 0, soundOn = true, denied = false;
-const TABS = { orders: '주문', menu: '메뉴', tags: 'NFC 태그', log: '기록', set: '설정' };
+const TABS = { orders: '주문', menu: '메뉴', print: '인쇄', tags: 'NFC 태그', log: '기록', set: '설정' };
 const url = t => location.origin + SITES.order + (t ? '?t=' + t : '');
 
 /* ---------- 로그인 ---------- */
@@ -19,7 +20,7 @@ F.onAuthStateChanged(auth, u => {
   off?.(); off = null; loaded = false; denied = false; orders = []; user = u && !u.isAnonymous ? u : null;
   if (!user) return gate();
   F.getDocs(F.collection(db, 'staff')).then(s => { owner = true; staff = s.docs.map(d => d.id); if (page === 'set') draw(); }).catch(() => { owner = false; });
-  F.getDoc(F.doc(db, 'config/board')).then(s => { board = JSON.stringify(s.data() || {}); }).catch(() => {}).finally(listen);
+  F.getDoc(F.doc(db, 'config/board')).then(s => { board = JSON.stringify(s.data() || {}); }).catch(() => {}).finally(listen); watchPrint(() => { if (page === 'print' || page === 'menu') draw(); else if (user && !denied) mark(); });
   draw(); keepAwake();
 });
 
@@ -45,11 +46,12 @@ const again = no => F.setDoc(F.doc(db, 'config/board'), { call: { no, t: Date.no
 const change = (id, v) => F.updateDoc(F.doc(db, 'orders', id), v).catch(() => toast('바꾸지 못했어요. 인터넷 연결을 확인해 주세요.'));
 
 /* ---------- 화면 ---------- */
+const badge = () => `<em id="lack" ${lacking() ? '' : 'hidden'}>${lacking()}</em>`, mark = () => { const e = $('#lack'); if (e) e.outerHTML = badge(); };
 function draw() {
   if (!user || denied) return; const f = document.activeElement; if (f?.matches?.('input') && app.contains(f) && page !== 'orders') return;
-  const h = `<header><img src="assets/gangori.webp" alt="강오리"><nav>${Object.entries(TABS).map(([k, t]) => `<button data-p="${k}" style="--c:var(--orange)" aria-current="${k === page}">${t}<i class="mark"></i></button>`).join('')}</nav>
+  const h = `<header><img src="assets/gangori.webp" alt="강오리"><nav>${Object.entries(TABS).map(([k, t]) => `<button data-p="${k}" style="--c:var(--orange)" aria-current="${k === page}">${t}${k === 'print' ? badge() : ''}<i class="mark"></i></button>`).join('')}</nav>
     <div class="right"><button data-a="sound" aria-pressed="${soundOn}">${soundOn ? '소리 켜짐' : '소리 꺼짐'}</button><button class="sw" role="switch" aria-checked="${store.open}" data-a="open"><i></i>${store.open ? '주문 받는 중' : '주문 안 받음'}</button></div></header>`;
-  app.innerHTML = h + { orders: pOrders, menu: pMenu, tags: pTags, log: pLog, set: pSet }[page]();
+  app.innerHTML = h + { orders: pOrders, menu: pMenu, print: pPrint, tags: pTags, log: pLog, set: pSet }[page]();
 }
 const ago = o => { const m = o.at ? Math.floor((Date.now() - o.at.toMillis()) / 6e4) : 0; return `<small class="${m >= 10 && o.status !== 'ready' ? 'late' : ''}">${m < 1 ? '방금' : m + '분 전'}</small>`; };
 function card(o) {
@@ -101,16 +103,16 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.p) { page = d.p; back = 0; draw(); scrollTo(0, 0); }
   else if (d.seg) { seg = d.seg; draw(); }
-  else if (d.to) { if (d.to === 'cancel' && !confirm('이 주문을 취소할까요?')) return; b.disabled = true; change(d.id, { status: d.to, statusAt: F.serverTimestamp() }); }
+  else if (d.to) { if (d.to === 'cancel' && !confirm('이 주문을 취소할까요?')) return; b.disabled = true; const o = orders.find(x => x.id === d.id), was = o?.status; change(d.id, { status: d.to, statusAt: F.serverTimestamp() }); if (was === 'new' && d.to === 'making') used(o, 1); else if (was === 'making' && d.to === 'cancel') used(o, -1); }
   else if (d.again) again(+d.again);
   else if (d.paid) change(d.id, { paid: d.paid === 'true' });
-  else if (d.so) one(d.so, { so: !item(d.so).so });
+  else if (d.so) soldOut(d.so, !item(d.so).so);
   else if (d.n) shop({ tables: Math.min(60, Math.max(1, store.tables + +d.n)) });
   else if (d.w) write(+d.w);
   else if (d.copy) navigator.clipboard.writeText(url(+d.copy)).then(() => toast('주소를 복사했어요.'), () => prompt('이 주소를 복사하세요', url(+d.copy)));
   else if (d.back) look(+d.back);
   else if (d.del) { if (confirm(`${d.del} 님을 직원에서 뺄까요?`)) F.deleteDoc(F.doc(db, 'staff', d.del)).then(() => { staff = staff.filter(s => s !== d.del); draw(); }, () => toast('빼지 못했어요.')); }
-  else switch (d.a) {
+  else if (!printClick(d, box)) switch (d.a) {
     case 'login': login(); break;
     case 'logout': F.signOut(auth); break;
     case 'sound': soundOn = !soundOn; draw(); if (soundOn) ding(); break;
@@ -120,6 +122,7 @@ document.addEventListener('click', async e => {
     case 'x': box.close(); break;
   }
 });
+box.addEventListener('submit', e => { if (e.target.id === 'pf') { e.preventDefault(); pair(e.target, box); } });
 app.addEventListener('change', e => { const id = e.target.dataset.price; if (!id) return; const n = Math.round(+e.target.value.replace(/[^0-9]/g, '')); if (e.target.value.trim() && n <= 1e5) { one(id, { p: n }); toast(`${item(id).name} ${won(n)}`); } else e.target.value = item(id).price; });
 app.addEventListener('submit', e => { e.preventDefault(); const v = e.target.e.value.trim().toLowerCase(); F.setDoc(F.doc(db, 'staff', v), { at: F.serverTimestamp() }).then(() => { staff = [...new Set([...staff, v])]; document.activeElement.blur(); draw(); toast('직원을 추가했어요.'); }, () => toast('추가하지 못했어요.')); });
 watchShop(() => { if (user) draw(); });
