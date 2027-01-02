@@ -34,4 +34,4 @@ const once = text => new Promise(ok => {
 });
 let cut = false;
 export const hush = () => { cut = true; synth?.cancel(); };
-export async function speak(text) { cut = false; const s = spoken(text); if (await once(s)) return !cut; if (cut) return false; return korean().length ? once(s) : false; }
+export async function speak(text) { cut = false; if (!korean().length) bad.clear(); const s = spoken(text); if (await once(s)) return !cut; if (cut) return false; return korean().length ? once(s) : false; }   // 한 번 안 됐던 목소리도 다음 방송 때 다시 해 본다

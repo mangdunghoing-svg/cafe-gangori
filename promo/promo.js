@@ -1,9 +1,9 @@
 // 카페 강오리 홍보 방송: 정한 시간마다 멘트를 읽고, 그 사이에는 메뉴를 크게 보여 준다
 import { $, esc, day, wait, SIGN, CATS, MENU, store, toast, wakeSound, ding, keepAwake, connect, watchShop, audio, db, F } from '../common.js';
-import { DEFAULT, intro, speak, hush, korean } from '../promo-data.js';
+import { DEFAULT, intro, speak, hush } from '../promo-data.js';
 
 connect('promo');
-const app = $('#app'); let cfg = DEFAULT, on = false, busy = false, due = 0, hold = 0, turn = 0, li = 0, bag = [], now = null, jump = null, lastNow = null, board = null, slide = null, shown = 0, mute = false, k = 0;
+const app = $('#app'); let cfg = DEFAULT, on = false, busy = false, due = 0, hold = 0, turn = 0, li = 0, bag = [], now = null, jump = null, lastNow = null, board = null, slide = null, shown = 0, mute = false, dumb = false, k = 0;
 const lines = () => cfg.list.filter(x => x.on && x.t.trim()), sell = () => MENU.filter(m => !m.so);
 function pickMenu() { const s = sell(); bag = bag.filter(m => s.includes(m)); if (!bag.length) bag = [...s].sort(() => Math.random() - .5); return bag.pop(); }
 function pick() {   // 멘트와 메뉴 소개를 번갈아
@@ -20,8 +20,8 @@ function view(x) {
   app.innerHTML = `<div class="air">${main}<div class="bar">${DUCK}<p role="status"></p><button data-a="next">바로 방송</button><button data-a="stop">멈추기</button></div></div>`; bar();
 }
 function bar() {
-  const p = $('.bar p'); if (!p) return; $('.air').classList.toggle('on', !!now && !mute);
-  const t = mute ? '<span style="color:var(--red)">소리가 막혀 있어요. 화면을 한 번 눌러 주세요</span>' : now ? (now.m ? esc(now.t) : '방송하고 있어요') : hold > Date.now() ? '<small>주문번호를 부르는 동안 잠깐 쉬어요</small>' : due ? `<small>다음 방송까지 ${clock()}</small>` : '<small>방송할 멘트가 없어요. 주문확인 사이트에서 켜 주세요</small>'; if (p.innerHTML !== t) p.innerHTML = t;
+  const p = $('.bar p'); if (!p) return; $('.air').classList.toggle('on', !!now && !mute && !dumb);
+  const t = mute ? '<span style="color:var(--red)">소리가 막혀 있어요. 화면을 한 번 눌러 주세요</span>' : dumb ? '<span style="color:var(--red)">이 브라우저에서는 목소리가 안 나와요. 크롬이나 엣지에서 열어 주세요</span>' : now ? (now.m ? esc(now.t) : '방송하고 있어요') : hold > Date.now() ? '<small>주문번호를 부르는 동안 잠깐 쉬어요</small>' : due ? `<small>다음 방송까지 ${clock()}</small>` : '<small>방송할 멘트가 없어요. 주문확인 사이트에서 켜 주세요</small>'; if (p.innerHTML !== t) p.innerHTML = t;
 }
 function start() { app.innerHTML = `<div class="in">${SIGN}<h1>홍보 방송</h1><p>${'speechSynthesis' in window ? `${cfg.gap}분마다 홍보 멘트를 읽어 드리고, 메뉴를 크게 보여 줘요.` : '이 브라우저는 읽어 주기가 안 돼요. 크롬에서 열어 주세요.'}</p><button class="cr" data-a="start">방송 시작하기</button></div>`; }
 
@@ -30,7 +30,7 @@ const awake = async () => { const ac = audio(); if (ac && ac.state !== 'running'
 async function play(x) {
   if (busy || !on) return; busy = true; now = x; mute = !await awake(); view(x);
   if (!mute) { ding([659, 784, 988, 1319], .3); await wait(1900); }
-  const ok = on && hold <= Date.now() && await speak(x.t); if (on && !ok && hold <= Date.now()) { if (!korean().length) toast('이 기기에 한국어 목소리가 없어요. 크롬이나 엣지에서 열어 주세요.', 9000); await wait(5000); }
+  const ok = on && hold <= Date.now() && await speak(x.t); if (ok) dumb = false; else if (on && hold <= Date.now()) { dumb = true; bar(); await wait(6000); }
   const again = hold > Date.now(); if (again) jump = x; else await wait(1400);   // 주문번호를 부르느라 끊겼으면 다시 읽는다
   now = null; busy = false; due = Date.now() + cfg.gap * 6e4; shown = Date.now(); bar();
 }
