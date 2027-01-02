@@ -1,7 +1,7 @@
 // 카페 강오리 공통: 메뉴, 주문 보내기, 도우미
 import * as F from './lib/firebase.js';
 
-export const SITES = { order: '/cafe-gangori/', kiosk: '/cafe-gangori-kiosk/', staff: '/cafe-gangori-staff/', call: '/cafe-gangori-call/' };
+export const SITES = { order: '/cafe-gangori/', kiosk: '/cafe-gangori-kiosk/', staff: '/cafe-gangori-staff/', call: '/cafe-gangori-call/', cookie: '/cafe-gangori/cookie/' };
 const CONFIG = {
   apiKey: 'AIzaSyDSq3HtUX3osSsdP6T5iCmuTwdj15WhHNo',
   authDomain: 'cafe-gangori.firebaseapp.com',
@@ -60,6 +60,7 @@ export function toast(msg, ms = 3200) {
   clearTimeout(tt); tt = setTimeout(() => { try { t.hidePopover(); } catch { t.hidden = true; } }, ms);
 }
 let ac;
+export const audio = () => ac;
 export const wakeSound = () => { try { ac ??= new AudioContext(); ac.resume(); } catch {} return ac?.state; };
 export function ding(notes = [784, 1047], gap = .18) {
   if (!ac || ac.state !== 'running') return false;

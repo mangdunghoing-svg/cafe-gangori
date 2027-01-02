@@ -1,0 +1,15 @@
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}body{user-select:none;-webkit-user-select:none}
+#bits{position:fixed;inset:0;width:100%;height:100%;z-index:5;pointer-events:none}
+main{min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto;padding:max(22px,env(safe-area-inset-top)) 18px max(20px,env(safe-area-inset-bottom));text-align:center;max-width:760px;margin:auto}
+.who{font-weight:900;font-size:22px}.who .num{display:block;font-size:min(30vw,150px)}.who .num.long{font-size:min(22vw,120px)}
+.plate{display:grid;place-items:center;align-content:center;min-height:0}
+.ck{display:block;width:min(100%,640px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}.ck canvas{display:block;width:100%;height:auto}
+.ck:active:not(:disabled){transform:scale(.985)}.ck:disabled{opacity:1}
+.new canvas{animation:bake .5s ease-out}@keyframes bake{from{transform:translateY(-40px) scale(.9);opacity:0}}
+.say{min-height:104px;display:grid;align-content:start;justify-items:center;gap:4px}.say h1{font-size:25px}.say p{font-weight:700;color:var(--tan)}
+.text{font-weight:900;text-decoration:underline;min-height:44px;padding:0 10px}
+.ask{display:grid;align-content:center;justify-items:center;gap:14px;grid-row:1/-1;width:min(100%,420px);margin:auto}.ask h1{font-size:25px}.ask p{font-weight:700;color:var(--tan)}.ask .bad{color:var(--red);min-height:1.5em}
+.ask>img{width:min(56vw,240px)}.no{font-size:74px;min-height:78px}.no:empty::after{content:'';display:block;width:120px;border-bottom:5px solid var(--ink);margin-top:72px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}.keys button{min-height:58px;font-size:28px;font-weight:900}.keys .cr{font-size:20px;min-height:58px;padding:0}
+.out{display:grid;align-content:center;justify-items:center;gap:10px;grid-row:1/-1}.out img{width:min(44vw,190px)}.out .num{font-size:min(38vw,190px)}.out h1{font-size:30px}.out p{font-weight:700;color:var(--tan)}
+@media (max-height:620px){.who .num,.who .num.long{font-size:84px}.ask>img{display:none}.keys button{min-height:48px}}
