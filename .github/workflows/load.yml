@@ -14,11 +14,11 @@ jobs:
         run: |
           set -e
           git clone -q --depth 1 -b gangori-pc-files https://github.com/joowonkang1407/daebuk-loudspeaker /tmp/f
-          test "$(git -C /tmp/f rev-parse HEAD)" = 9fc99dd0ea67eb00bc3defb8fba6252477bfe268
+          test "$(git -C /tmp/f rev-parse HEAD)" = 56350053517ce1cfa910554810dd34ca7fb89d72
           cp -r /tmp/f/site/. .
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git commit -q -m "와그작 쿠키 넣기"
+          git commit -q -m "소리 알림과 새 버전 알림 넣기"
           git pull -q --rebase
           git push
