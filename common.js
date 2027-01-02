@@ -1,7 +1,7 @@
 // 카페 강오리 공통: 메뉴, 주문 보내기, 도우미
 import * as F from './lib/firebase.js';
 
-export const SITES = { order: '/cafe-gangori/', kiosk: '/cafe-gangori-kiosk/', staff: '/cafe-gangori-staff/', call: '/cafe-gangori-call/', cookie: '/cafe-gangori/cookie/' };
+export const SITES = { order: '/cafe-gangori/', kiosk: '/cafe-gangori-kiosk/', staff: '/cafe-gangori-staff/', call: '/cafe-gangori-call/', cookie: '/cafe-gangori/cookie/', promo: '/cafe-gangori/promo/' };
 const CONFIG = {
   apiKey: 'AIzaSyDSq3HtUX3osSsdP6T5iCmuTwdj15WhHNo',
   authDomain: 'cafe-gangori.firebaseapp.com',
