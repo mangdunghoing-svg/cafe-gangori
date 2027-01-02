@@ -1,9 +1,10 @@
 // 카페 강오리 주문확인 (직원용)
 import { $, esc, won, icon, day, SIGN, SITES, CATS, MENU, STATUS, store, describe, toast, wakeSound, ding, keepAwake, connect, watchShop, auth, db, F, item, unit } from './common.js';
 import { watchPrint, pPrint, printClick, pair, used, soldOut, lacking } from './print.js';
-import { watchCookies, munched } from './crunch.js';
+import { watchCookies, munched, tryCrunch } from './crunch.js?v=3';
 
 connect('staff');
+const VER = 3;   // 고칠 때마다 version.json과 같이 올린다
 const app = $('#app'), box = $('#box');
 let user = null, page = 'orders', seg = 'new', today = day(), orders = [], loaded = false, off = null, board = '', owner = false, staff = [], past = null, back = 0, soundOn = true, denied = false;
 const TABS = { orders: '주문', menu: '메뉴', print: '인쇄', tags: 'NFC 태그', log: '기록', set: '설정' };
@@ -69,6 +70,10 @@ function pOrders() {
   return `${soundOn && wakeSoundState() !== 'running' ? '<button class="alert" data-a="wake">여기를 눌러야 새 주문 소리가 나요</button>' : ''}<div class="seg">${c.map(([s, t]) => `<button data-seg="${s}" class="${seg === s ? 'on' : ''}">${t} ${of(s).length}</button>`).join('')}</div>
     <div class="cols">${c.map(([s, t, k]) => `<section class="col ${seg === s ? 'on' : ''}"><h2>${t}<span>${of(s).length}</span></h2><i class="mark" style="--c:${k}"></i>${of(s).map(card).join('') || `<p class="none">${!loaded ? '불러오는 중이에요' : { new: '새 주문이 오면 여기에 떠요.', making: '접수한 주문이 여기로 와요.', ready: '다 만든 주문이 여기로 와요.' }[s]}</p>`}</section>`).join('')}</div>`;
 }
+// 새 버전이 올라오면 알려 주고, 누르면 저장해 둔 예전 파일까지 바꿔서 다시 연다
+async function newer() { try { const v = await (await fetch('version.json?' + Date.now(), { cache: 'no-store' })).json(); if (v.staff > VER && !$('#newer')) document.body.insertAdjacentHTML('beforeend', '<button id="newer" data-a="newer">새 버전이 나왔어요. 여기를 눌러 주세요</button>'); } catch {} }
+setInterval(newer, 60000); addEventListener('focus', newer); newer();
+async function renew() { await Promise.all([location.href, 'staff.js', 'staff.css', 'common.js', 'print.js', 'pack.js', 'crunch.js', 'crunch-sound.js', 'lib/firebase.js'].map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); location.reload(); }
 let state = ''; const wakeSoundState = () => state;
 const pMenu = () => `<div class="page"><h1>메뉴</h1><p>가격을 고치거나 다 팔린 메뉴를 표시하면 손님 화면과 키오스크에 바로 바뀌어요.</p>${CATS.map(c => `<h2>${c.ko}</h2><i class="mark" style="--c:${c.c}"></i>${MENU.filter(m => m.cat === c.id).map(m => `<div class="m">${icon(m.id, m.so ? 'so' : '')}<span>${m.name}</span><label><input class="in2" inputmode="numeric" data-price="${m.id}" value="${m.price}" aria-label="${m.name} 가격">원</label><button class="sw" role="switch" aria-checked="${!m.so}" data-so="${m.id}" aria-label="${m.name} 판매"><i></i>${m.so ? '품절' : '판매'}</button></div>`).join('')}`).join('')}</div>`;
 const qr = t => { const q = F.qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); };
@@ -82,6 +87,7 @@ function pLog() {
     ${list ? [...list].reverse().map(o => `<div class="r ${o.status === 'cancel' ? 'x' : ''}"><b>${+o.no}</b><span>${time(o)}</span><span>${o.items.map(l => `${esc(l.n)} ${+l.q}`).join(', ')}</span><span>${won(o.total)}, ${STATUS[o.status]}</span></div>`).join('') || '<p>이날은 주문이 없어요.</p>' : '<p>불러오는 중이에요.</p>'}</div>`;
 }
 const pSet = () => `<div class="page"><h1>설정</h1><div class="row"><span>연습 결제 보이기</span><button class="sw" role="switch" aria-checked="${store.demo}" data-a="demo"><i></i>${store.demo ? '켜짐' : '꺼짐'}</button></div><p>연습 결제는 결제하는 척만 해요. 진짜 가게로 쓸 때는 꺼 주세요.</p>
+  <div class="row"><span>와그작 소리</span><button class="cr" data-a="crunch">소리 들어 보기</button></div>
   ${owner ? `<h2>직원</h2><p>추가한 사람은 자기 Google 계정으로 로그인해서 주문을 볼 수 있어요.</p>${staff.map(s => `<div class="row"><span>${esc(s)}</span><button class="text" data-del="${esc(s)}">빼기</button></div>`).join('')}<form class="row" id="sf"><input class="in2 l" name="e" type="email" required placeholder="직원 Gmail 주소" aria-label="직원 Gmail 주소"><button class="cr">추가하기</button></form>` : ''}
   <h2>사이트</h2><div class="row"><span>손님 주문</span><a href="${SITES.order}" target="_blank">열기</a></div><div class="row"><span>키오스크</span><a href="${SITES.kiosk}" target="_blank">열기</a></div><div class="row"><span>호출</span><a href="${SITES.call}" target="_blank">열기</a></div><div class="row"><span>와그작 쿠키</span><a href="${SITES.cookie}" target="_blank">열기</a></div>
   <h2>계정</h2><div class="row"><span>${esc(user.email)}</span><button class="text" data-a="logout">로그아웃</button></div></div>`;
@@ -115,6 +121,8 @@ document.addEventListener('click', async e => {
   else if (d.del) { if (confirm(`${d.del} 님을 직원에서 뺄까요?`)) F.deleteDoc(F.doc(db, 'staff', d.del)).then(() => { staff = staff.filter(s => s !== d.del); draw(); }, () => toast('빼지 못했어요.')); }
   else if (!printClick(d, box)) switch (d.a) {
     case 'login': login(); break;
+    case 'newer': b.textContent = '바꾸고 있어요'; renew(); break;
+    case 'crunch': b.disabled = true; tryCrunch().then(ok => { b.disabled = false; if (!ok) toast('소리가 막혀 있어요. 기기 소리를 켜고 다시 눌러 주세요.'); }); break;
     case 'logout': F.signOut(auth); break;
     case 'sound': soundOn = !soundOn; draw(); if (soundOn) ding(); break;
     case 'open': shop({ open: !store.open }); break;
